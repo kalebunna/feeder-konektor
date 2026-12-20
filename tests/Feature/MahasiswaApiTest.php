@@ -172,4 +172,25 @@ class MahasiswaApiTest extends TestCase
         $this->getJson('/api/v1/referensi')->assertOk()->assertJsonPath('data.agama.0.nama', 'Islam');
         $this->getJson('/api/v1/referensi/wilayah?search=pr')->assertStatus(422);
     }
+
+    public function test_nilai_berhalaman_dengan_filter_opsional(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $feeder = \Mockery::mock(\App\Services\FeederService::class);
+        $feeder->shouldReceive('proxy')
+            ->once()
+            ->with('GetDetailNilaiPerkuliahanKelas', "id_semester = '20231'", 2, 2, \Mockery::type('string'))
+            ->andReturn(['error_code' => 0, 'data' => [
+                ['id_registrasi_mahasiswa' => 'r1', 'id_kelas_kuliah' => 'k1', 'nim' => ' 23001 ', 'nilai_angka' => '80', 'nilai_huruf' => 'A ', 'nilai_indeks' => '4'],
+                ['id_registrasi_mahasiswa' => 'r2', 'id_kelas_kuliah' => 'k1', 'nim' => '23002', 'nilai_angka' => null, 'nilai_huruf' => null, 'nilai_indeks' => null],
+            ]]);
+        $this->app->instance(\App\Services\FeederService::class, $feeder);
+
+        $this->getJson('/api/v1/nilai-perkuliahan?id_semester=20231&page=2&per_page=2')
+            ->assertOk()
+            ->assertJsonPath('meta.has_more', true)
+            ->assertJsonPath('data.0.nim', '23001')
+            ->assertJsonPath('data.0.nilai_huruf', 'A')
+            ->assertJsonPath('data.1.nilai_angka', null);
+    }
 }

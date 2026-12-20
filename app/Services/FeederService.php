@@ -54,14 +54,25 @@ class FeederService
     {
         $token = $this->getToken();
 
-        $response = Http::post($this->url, [
+        $payload = [
             'act' => $act,
             'token' => $token,
-            'filter' => $filter,
-            'offset' => $offset,
-            'limit' => $limit,
-            'order' => $order
-        ]);
+        ];
+
+        if ($filter !== '' && $filter !== null) {
+            $payload['filter'] = $filter;
+        }
+        if ($offset > 0) {
+            $payload['offset'] = $offset;
+        }
+        if ($limit > 0) {
+            $payload['limit'] = $limit;
+        }
+        if ($order !== '' && $order !== null) {
+            $payload['order'] = $order;
+        }
+
+        $response = Http::post($this->url, $payload);
 
         $result = $response->json();
 
@@ -71,16 +82,9 @@ class FeederService
 
         if (isset($result['error_code']) && in_array($result['error_code'], $expiredCodes)) {
             // Token expired, refresh and retry once
-            $token = $this->getToken(true);
+            $payload['token'] = $this->getToken(true);
 
-            $response = Http::post($this->url, [
-                'act' => $act,
-                'token' => $token,
-                'filter' => $filter,
-                'offset' => $offset,
-                'limit' => $limit,
-                'order' => $order
-            ]);
+            $response = Http::post($this->url, $payload);
 
             $result = $response->json();
         }

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\BiodataMahasiswa;
 use App\Models\Mahasiswa;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 /**
  * Data mahasiswa per registrasi, berhalaman, untuk sinkronisasi di web-stainas.
@@ -54,6 +56,33 @@ class MahasiswaApiController extends Controller
                 'synced_at' => Cache::get(self::LAST_SYNCED_CACHE_KEY),
                 'server_time' => now()->toIso8601String(),
             ],
+        ]);
+    }
+
+    /**
+     * Biodata lengkap satu orang (id_mahasiswa), dipakai halaman verifikasi biodata di web-stainas.
+     * Data dibaca dari mirror konektor; synced_at menunjukkan kapan mirror terakhir diperbarui.
+     */
+    public function biodata(string $idMahasiswa): JsonResponse
+    {
+        abort_unless(Str::isUuid($idMahasiswa), 404);
+
+        $bio = BiodataMahasiswa::find($idMahasiswa);
+
+        if (! $bio) {
+            return response()->json(['status' => 'error', 'message' => 'Biodata mahasiswa tidak ditemukan.'], 404);
+        }
+
+        $data = collect($bio->toArray())
+            ->except(['status_sync', 'created_at'])
+            ->map(fn ($v, $k) => str_starts_with($k, 'tanggal_lahir') ? $this->date($v) : $v)
+            ->all();
+        $data['updated_at'] = $bio->updated_at?->toIso8601String();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $data,
+            'meta' => ['synced_at' => Cache::get(self::LAST_SYNCED_CACHE_KEY)],
         ]);
     }
 

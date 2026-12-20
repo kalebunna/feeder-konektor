@@ -147,4 +147,29 @@ class MahasiswaApiTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonPath('status', 'error');
     }
+
+    public function test_biodata_lengkap_per_id_mahasiswa(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $row = $this->mahasiswa(['nama_mahasiswa' => 'Ahmad Fauzi']);
+
+        $this->getJson("/api/v1/mahasiswa/{$row['id_mahasiswa']}/biodata")
+            ->assertOk()
+            ->assertJsonPath('data.nama_mahasiswa', 'Ahmad Fauzi')
+            ->assertJsonPath('data.tanggal_lahir', '2004-03-12')
+            ->assertJsonPath('data.nama_ibu_kandung', 'Ibu')
+            ->assertJsonMissingPath('data.status_sync');
+
+        $this->getJson('/api/v1/mahasiswa/' . Str::uuid() . '/biodata')->assertNotFound();
+        $this->getJson('/api/v1/mahasiswa/bukan-uuid/biodata')->assertNotFound();
+    }
+
+    public function test_referensi_biodata(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        DB::table('agamas')->insert(['id_agama' => 1, 'nama_agama' => 'Islam']);
+
+        $this->getJson('/api/v1/referensi')->assertOk()->assertJsonPath('data.agama.0.nama', 'Islam');
+        $this->getJson('/api/v1/referensi/wilayah?search=pr')->assertStatus(422);
+    }
 }

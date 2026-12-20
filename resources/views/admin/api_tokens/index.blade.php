@@ -165,21 +165,24 @@
                             <h2 class="accordion-header" id="headingBiodata">
                                 <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBiodata">
                                     <span class="badge bg-success me-2 font-size-12">GET</span>
-                                    <code>/api/v1/biodata-mahasiswa</code> &nbsp;&mdash;&nbsp; Data Lengkap Biodata & Registrasi Mahasiswa (Neo Feeder ID)
+                                    <code>/api/v1/mahasiswa</code> &nbsp;&mdash;&nbsp; Data Mahasiswa per Registrasi (berhalaman)
                                 </button>
                             </h2>
                             <div id="collapseBiodata" class="accordion-collapse collapse show" data-bs-parent="#accordionApiDocs">
                                 <div class="accordion-body">
                                     <div class="alert alert-info py-2">
-                                        <strong>Wajib:</strong> Endpoint ini mewajibkan 2 parameter: <code>id_prodi</code> (UUID Prodi Feeder) dan <code>id_periode</code> (ID Periode Masuk, misal <code>20231</code>).
+                                        Satu baris = satu registrasi. Gunakan <code>id_mahasiswa</code> (orang) dan <code>id_registrasi_mahasiswa</code> (registrasi) sebagai kunci &mdash; <strong>NIM tidak dijamin unik</strong>.
                                     </div>
-                                    <h6>Parameter Query (Wajib):</h6>
+                                    <h6>Parameter Query (semua opsional):</h6>
                                     <ul>
-                                        <li><code>id_prodi</code> <span class="badge bg-danger">Wajib</span> : UUID Program Studi dari Neo Feeder</li>
-                                        <li><code>id_periode</code> <span class="badge bg-danger">Wajib</span> : ID Periode Masuk Neo Feeder (contoh: <code>20231</code> atau <code>20241</code>)</li>
+                                        <li><code>id_prodi</code> : UUID Program Studi Feeder (boleh lebih dari satu: <code>id_prodi[]=...&amp;id_prodi[]=...</code>)</li>
+                                        <li><code>angkatan</code> : Tahun angkatan 4 digit (contoh: <code>2023</code>)</li>
+                                        <li><code>updated_since</code> : Hanya data yang berubah sejak tanggal ini (ISO 8601)</li>
+                                        <li><code>page</code>, <code>per_page</code> : Halaman (default 1) dan jumlah per halaman (default 500, maks 1000)</li>
                                     </ul>
+                                    <p class="mb-2">Respons berisi <code>data</code> dan <code>meta</code> (<code>page</code>, <code>last_page</code>, <code>total</code>, <code>synced_at</code>, <code>server_time</code>).</p>
                                     <h6>Contoh cURL:</h6>
-                                    <pre class="bg-dark text-white p-3 rounded"><code>curl -X GET "{{ url('/api/v1/biodata-mahasiswa') }}?id_prodi=69a210b6-22a3-4b86-b12d-96d6008b664b&id_periode=20231" \
+                                    <pre class="bg-dark text-white p-3 rounded"><code>curl -X GET "{{ url('/api/v1/mahasiswa') }}?id_prodi=69a210b6-22a3-4b86-b12d-96d6008b664b&amp;angkatan=2023&amp;page=1" \
   -H "Authorization: Bearer YOUR_TOKEN_HERE" \
   -H "Accept: application/json"</code></pre>
                                 </div>

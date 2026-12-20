@@ -172,6 +172,11 @@ class MahasiswaController extends Controller
                 }
             }
 
+            \Illuminate\Support\Facades\Cache::forever(
+                \App\Http\Controllers\Api\MahasiswaApiController::LAST_SYNCED_CACHE_KEY,
+                now()->toIso8601String()
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => "Sinkronisasi selesai. Total data dari Feeder: $totalFeeder, Berhasil disimpan ke database: $totalSaved.",

@@ -1,0 +1,150 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class MahasiswaApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $prodiPai;
+    private string $prodiHes;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->prodiPai = (string) Str::uuid();
+        $this->prodiHes = (string) Str::uuid();
+
+        DB::table('tahun_ajarans')->insert([
+            ['id_tahun_ajaran' => '2022', 'nama_tahun_ajaran' => '2022/2023'],
+            ['id_tahun_ajaran' => '2023', 'nama_tahun_ajaran' => '2023/2024'],
+        ]);
+        DB::table('semesters')->insert([
+            ['id_semester' => '20221', 'id_tahun_ajaran' => '2022', 'nama_semester' => '2022/2023 Ganjil', 'semester' => '1'],
+            ['id_semester' => '20231', 'id_tahun_ajaran' => '2023', 'nama_semester' => '2023/2024 Ganjil', 'semester' => '1'],
+        ]);
+    }
+
+    private function mahasiswa(array $overrides = []): array
+    {
+        $idMahasiswa = $overrides['id_mahasiswa'] ?? (string) Str::uuid();
+
+        if (! DB::table('biodata_mahasiswas')->where('id_mahasiswa', $idMahasiswa)->exists()) {
+            DB::table('biodata_mahasiswas')->insert([
+                'id_mahasiswa' => $idMahasiswa,
+                'nama_mahasiswa' => $overrides['nama_mahasiswa'] ?? 'Mahasiswa',
+                'jenis_kelamin' => 'L',
+                'tempat_lahir' => 'Pamekasan',
+                'tanggal_lahir' => '2004-03-12',
+                'id_agama' => 1,
+                'nama_agama' => 'Islam',
+                'nik' => '3528000000000001',
+                'id_negara' => 'ID',
+                'kewarganegaraan' => 'Indonesia',
+                'id_wilayah' => '052800',
+                'nama_wilayah' => 'Kab. Pamekasan',
+                'nama_ibu_kandung' => 'Ibu',
+            ]);
+        }
+
+        $row = array_merge([
+            'id_registrasi_mahasiswa' => (string) Str::uuid(),
+            'id_mahasiswa' => $idMahasiswa,
+            'nim' => '2301010001',
+            'nama_mahasiswa' => 'Mahasiswa',
+            'id_prodi' => $this->prodiPai,
+            'nama_program_studi' => 'Pendidikan Agama Islam',
+            'id_periode' => '20231',
+            'nama_status_mahasiswa' => 'AKTIF',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], $overrides);
+
+        DB::table('mahasiswas')->insert($row);
+
+        return $row;
+    }
+
+    public function test_butuh_token(): void
+    {
+        $this->getJson('/api/v1/mahasiswa')->assertUnauthorized();
+    }
+
+    public function test_mengembalikan_data_berhalaman_dengan_meta(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        foreach (range(1, 5) as $i) {
+            $this->mahasiswa(['nim' => '23010100' . $i . '0']);
+        }
+
+        $res = $this->getJson('/api/v1/mahasiswa?per_page=2&page=3')->assertOk();
+
+        $res->assertJsonPath('meta.total', 5)
+            ->assertJsonPath('meta.last_page', 3)
+            ->assertJsonPath('meta.page', 3)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonStructure(['data' => [['id_mahasiswa', 'id_registrasi_mahasiswa', 'nim', 'angkatan', 'tempat_lahir', 'status_mahasiswa']]]);
+    }
+
+    public function test_filter_prodi_dan_angkatan(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->mahasiswa(['id_prodi' => $this->prodiPai, 'id_periode' => '20231', 'nim' => 'A']);
+        $this->mahasiswa(['id_prodi' => $this->prodiPai, 'id_periode' => '20221', 'nim' => 'B']);
+        $this->mahasiswa(['id_prodi' => $this->prodiHes, 'id_periode' => '20231', 'nim' => 'C']);
+
+        $this->getJson("/api/v1/mahasiswa?id_prodi={$this->prodiPai}&angkatan=2023")
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.nim', 'A')
+            ->assertJsonPath('data.0.angkatan', 2023);
+
+        $query = http_build_query(['id_prodi' => [$this->prodiPai, $this->prodiHes], 'angkatan' => 2023]);
+        $this->getJson("/api/v1/mahasiswa?{$query}")->assertOk()->assertJsonPath('meta.total', 2);
+    }
+
+    public function test_nim_sama_dua_orang_tetap_terpisah_lewat_uuid(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $a = $this->mahasiswa(['nim' => '2301010045', 'nama_mahasiswa' => 'Ahmad']);
+        $b = $this->mahasiswa(['nim' => '2301010045', 'nama_mahasiswa' => 'Budi']);
+
+        $data = $this->getJson('/api/v1/mahasiswa')->assertOk()->json('data');
+
+        $this->assertCount(2, $data);
+        $this->assertNotSame($a['id_mahasiswa'], $b['id_mahasiswa']);
+        $this->assertEqualsCanonicalizing(
+            [$a['id_registrasi_mahasiswa'], $b['id_registrasi_mahasiswa']],
+            array_column($data, 'id_registrasi_mahasiswa')
+        );
+    }
+
+    public function test_parameter_tidak_valid_ditolak(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson("/api/v1/mahasiswa?id_prodi=x' OR '1'='1")->assertUnprocessable();
+        $this->getJson('/api/v1/mahasiswa?angkatan=23')->assertUnprocessable();
+        $this->getJson('/api/v1/mahasiswa?per_page=5000')->assertUnprocessable();
+    }
+
+    public function test_nilai_menolak_filter_injeksi(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson("/api/v1/nilai-perkuliahan?id_prodi=x' OR '1'='1&id_semester=20231&angkatan=2023")
+            ->assertUnprocessable()
+            ->assertJsonPath('status', 'error');
+    }
+}

@@ -25,17 +25,24 @@ class NilaiApiController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        // Nilai parameter disisipkan ke filter Neo Feeder, jadi formatnya wajib divalidasi ketat.
+        $validator = validator($request->all(), [
+            'id_prodi' => ['required', 'uuid'],
+            'id_semester' => ['required', 'digits:5'],
+            'angkatan' => ['required', 'digits:4'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Parameter tidak valid. "id_prodi" (UUID), "id_semester" (5 digit) dan "angkatan" (4 digit) wajib diisi.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
         $idProdi = $request->input('id_prodi');
         $idSemester = $request->input('id_semester');
         $angkatan = $request->input('angkatan');
-
-        // Validasi: Ketiga parameter wajib ada
-        if (empty($idProdi) || empty($idSemester) || empty($angkatan)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Parameter tidak valid. Parameter "id_prodi", "id_semester", dan "angkatan" wajib diisi.'
-            ], 422);
-        }
 
         try {
             $filter = "id_prodi = '{$idProdi}' AND id_semester = '{$idSemester}' AND angkatan = '{$angkatan}'";

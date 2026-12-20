@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Api\BiodataMahasiswaApiController;
 use App\Http\Controllers\Api\JurusanApiController;
+use App\Http\Controllers\Api\MahasiswaApiController;
 use App\Http\Controllers\Api\NilaiApiController;
 use App\Http\Controllers\Api\SemesterApiController;
 use Illuminate\Http\Request;
@@ -19,8 +19,8 @@ Route::middleware(['auth:sanctum', 'throttle:60,1'])->prefix('v1')->group(functi
     // 2. Data Jurusan / Program Studi (Langsung semua dengan ID Neo Feeder)
     Route::get('/jurusans', [JurusanApiController::class, 'index'])->name('api.v1.jurusans.index');
 
-    // 3. Data Biodata & Mahasiswa (Wajib parameter id_prodi & id_periode)
-    Route::get('/biodata-mahasiswa', [BiodataMahasiswaApiController::class, 'index'])->name('api.v1.biodata.index');
+    // 3. Data Mahasiswa per registrasi, berhalaman (opsional: id_prodi, angkatan, updated_since, page, per_page)
+    Route::get('/mahasiswa', [MahasiswaApiController::class, 'index'])->name('api.v1.mahasiswa.index');
 
     // 4. Data Nilai Perkuliahan Mahasiswa (Wajib parameter id_prodi & id_semester)
     Route::get('/nilai-perkuliahan', [NilaiApiController::class, 'index'])->name('api.v1.nilai.index');

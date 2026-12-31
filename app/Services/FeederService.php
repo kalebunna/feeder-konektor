@@ -93,6 +93,26 @@ class FeederService
     }
 
     /**
+     * Membaca semua halaman sebuah daftar. Respons yang tidak sah dianggap gagal, bukan kosong.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function semua(string $act, string $urut, int $perHalaman = 1000, string $filter = ''): array
+    {
+        $data = [];
+        do {
+            $jawaban = $this->proxy($act, $filter, count($data), $perHalaman, $urut);
+            if (! is_array($jawaban) || ! in_array($jawaban['error_code'] ?? null, [0, '0'], true)
+                || ! is_array($jawaban['data'] ?? null) || ! array_is_list($jawaban['data'])) {
+                throw new Exception('Neo Feeder: '.(is_array($jawaban) ? ($jawaban['error_desc'] ?? 'respons tidak valid') : 'respons tidak valid'));
+            }
+            array_push($data, ...$jawaban['data']);
+        } while (count($jawaban['data']) === $perHalaman);
+
+        return $data;
+    }
+
+    /**
      * Insert/Update data to Feeder
      */
     public function post($act, $record)
@@ -106,6 +126,19 @@ class FeederService
         ]);
 
         return $response->json();
+    }
+
+    /**
+     * Mengubah data yang sudah ada di Feeder berdasarkan kuncinya.
+     */
+    public function update($act, $key, $record)
+    {
+        return Http::post($this->url, [
+            'act' => $act,
+            'token' => $this->getToken(),
+            'key' => $key,
+            'record' => $record,
+        ])->json();
     }
 
     /**

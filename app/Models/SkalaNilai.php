@@ -25,6 +25,13 @@ class SkalaNilai extends Model
         'tanggal_akhir_efektif',
     ];
 
+    /** Angka selalu dikirim dengan dua desimal, seperti di Feeder. */
+    protected $casts = [
+        'nilai_indeks' => 'decimal:2',
+        'bobot_nilai_min' => 'decimal:2',
+        'bobot_nilai_maks' => 'decimal:2',
+    ];
+
     public function setTanggalMulaiEfektifAttribute($value)
     {
         if ($value) {

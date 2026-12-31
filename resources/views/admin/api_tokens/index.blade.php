@@ -308,6 +308,18 @@
                                 <input class="form-check-input ability-item" type="checkbox" name="abilities[]" value="jurusan:read" id="abilityJurusan">
                                 <label class="form-check-label" for="abilityJurusan">Baca Data Jurusan (<code>jurusan:read</code>)</label>
                             </div>
+                            <div class="form-check mt-1">
+                                <input class="form-check-input ability-item" type="checkbox" name="abilities[]" value="periode-perkuliahan:kirim" id="abilityPeriode">
+                                <label class="form-check-label" for="abilityPeriode">Kirim Periode Perkuliahan ke Feeder (<code>periode-perkuliahan:kirim</code>)</label>
+                            </div>
+                            <div class="form-check mt-1">
+                                <input class="form-check-input ability-item" type="checkbox" name="abilities[]" value="kelas-kuliah:kirim" id="abilityKelas">
+                                <label class="form-check-label" for="abilityKelas">Kirim Kelas ke Feeder (<code>kelas-kuliah:kirim</code>)</label>
+                            </div>
+                            <div class="form-check mt-1">
+                                <input class="form-check-input ability-item" type="checkbox" name="abilities[]" value="peserta-kelas:kirim" id="abilityPeserta">
+                                <label class="form-check-label" for="abilityPeserta">Kirim Peserta Kelas ke Feeder (<code>peserta-kelas:kirim</code>)</label>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">

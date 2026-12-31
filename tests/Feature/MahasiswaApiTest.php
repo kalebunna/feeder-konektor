@@ -193,4 +193,82 @@ class MahasiswaApiTest extends TestCase
             ->assertJsonPath('data.0.nilai_huruf', 'A')
             ->assertJsonPath('data.1.nilai_angka', null);
     }
+
+    public function test_batch_menggabungkan_registrasi_per_orang_dan_sidik_mengikuti_isi(): void
+    {
+        $this->getJson('/api/v1/mahasiswa/batch')->assertUnauthorized();
+        Sanctum::actingAs(User::factory()->create());
+        $a = $this->mahasiswa(['nim' => 'A1', 'nama_status_mahasiswa' => 'Mutasi']);
+        $this->mahasiswa(['id_mahasiswa' => $a['id_mahasiswa'], 'nim' => 'A2', 'id_prodi' => $this->prodiHes]);
+        $id = $a['id_mahasiswa'];
+
+        $res = $this->getJson("/api/v1/mahasiswa/batch?ids={$id}")->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonCount(2, 'data.0.registrasi')
+            ->assertJsonPath('data.0.nama_ibu_kandung', 'Ibu')
+            ->assertJsonMissingPath('data.0.status_sync')
+            ->assertJsonMissingPath('data.0.updated_at');
+        $sidik = $res->json('data.0.sidik');
+
+        $ringkas = fn () => $this->getJson("/api/v1/mahasiswa/batch?ringkas=1&ids={$id}")->assertOk()->json('data.0');
+        $this->assertSame(['id_mahasiswa', 'nama_mahasiswa', 'sidik'], array_keys($ringkas()));
+        $this->assertSame($sidik, $ringkas()['sidik']);
+
+        DB::table('mahasiswas')->update(['updated_at' => now()->addDay()]);
+        DB::table('biodata_mahasiswas')->update(['updated_at' => now()->addDay()]);
+        $this->assertSame($sidik, $ringkas()['sidik']);
+
+        DB::table('mahasiswas')->where('nim', 'A2')->update(['nama_status_mahasiswa' => 'Lulus']);
+        $sidikLulus = $ringkas()['sidik'];
+        $this->assertNotSame($sidik, $sidikLulus);
+        DB::table('biodata_mahasiswas')->update(['handphone' => '0811']);
+        $this->assertNotSame($sidikLulus, $ringkas()['sidik']);
+    }
+
+    public function test_batch_menyaring_status_berjalan_dan_angkatan_pada_registrasi_yang_sama(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $aktif = $this->mahasiswa(['nama_status_mahasiswa' => 'AKTIF']);
+        $cuti = $this->mahasiswa(['nama_status_mahasiswa' => 'Cuti ', 'id_periode' => '20221']);
+        $this->mahasiswa(['nama_status_mahasiswa' => 'Lulus']);
+        $lanjut = $this->mahasiswa(['nama_status_mahasiswa' => 'Lulus', 'id_periode' => '20221']);
+        $this->mahasiswa(['id_mahasiswa' => $lanjut['id_mahasiswa'], 'nama_status_mahasiswa' => 'AKTIF']);
+
+        $ids = fn (string $query) => array_column($this->getJson('/api/v1/mahasiswa/batch?ringkas=1&' . $query)->assertOk()->json('data'), 'id_mahasiswa');
+        $this->assertCount(4, $ids(''));
+        $this->assertEqualsCanonicalizing([$aktif['id_mahasiswa'], $cuti['id_mahasiswa'], $lanjut['id_mahasiswa']], $ids('status=berjalan'));
+        $this->assertSame([$cuti['id_mahasiswa']], $ids('status=berjalan&angkatan=2022'));
+
+        $this->getJson('/api/v1/mahasiswa/batch?per_page=101')->assertUnprocessable();
+        $this->getJson('/api/v1/mahasiswa/batch?ringkas=1&per_page=1000')->assertOk();
+        $this->getJson('/api/v1/mahasiswa/batch?ids=bukan-uuid')->assertUnprocessable();
+        $this->getJson('/api/v1/mahasiswa/batch?status=lulus')->assertUnprocessable();
+    }
+
+    public function test_penyegaran_biodata_tidak_menggeser_waktu_dan_tidak_menimpa_registrasi_lain(): void
+    {
+        $this->withoutMiddleware();
+        $lama = $this->mahasiswa(['id_prodi' => $this->prodiHes, 'id_periode' => '20221', 'updated_at' => '2026-01-01 00:00:00']);
+        $baru = $this->mahasiswa(['id_mahasiswa' => $lama['id_mahasiswa'], 'updated_at' => '2026-01-01 00:00:00']);
+        $feeder = \Mockery::mock(\App\Services\FeederService::class);
+        $feeder->shouldReceive('proxy')->twice()->andReturn(['error_code' => 0, 'data' => [[
+            'id_mahasiswa' => $lama['id_mahasiswa'], 'id_registrasi_mahasiswa' => $baru['id_registrasi_mahasiswa'],
+            'nama_mahasiswa' => 'Mahasiswa', 'id_prodi' => $this->prodiPai, 'id_periode_masuk' => '20231',
+        ]]], ['error_code' => 0, 'data' => [[
+            'id_mahasiswa' => $lama['id_mahasiswa'], 'id_registrasi_mahasiswa' => $baru['id_registrasi_mahasiswa'],
+            'nama_mahasiswa' => 'Mahasiswa', 'id_prodi' => $this->prodiHes, 'id_periode_masuk' => '20231',
+        ]]]);
+        $this->app->instance(\App\Services\FeederService::class, $feeder);
+        $segarkan = fn () => $this->assertTrue(app(\App\Http\Controllers\BiodataMahasiswaController::class)
+            ->sync(new \Illuminate\Http\Request(['id_prodi' => $this->prodiPai]))->getData()->success);
+        $baris = fn (array $r) => DB::table('mahasiswas')->where('id_registrasi_mahasiswa', $r['id_registrasi_mahasiswa'])->first();
+
+        $segarkan();
+        $this->assertSame('2026-01-01 00:00:00', $baris($baru)->updated_at);
+        $segarkan();
+        $this->assertSame($this->prodiHes, $baris($baru)->id_prodi);
+        $this->assertNotSame('2026-01-01 00:00:00', $baris($baru)->updated_at);
+        $this->assertSame('20221', $baris($lama)->id_periode);
+        $this->assertSame('2026-01-01 00:00:00', $baris($lama)->updated_at);
+    }
 }

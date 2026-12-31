@@ -44,6 +44,12 @@
                         <span data-key="t-semester">Semester</span>
                     </a>
                 </li>
+                <li>
+                    <a href="{{ route('periode-perkuliahan.index') }}">
+                        <i data-feather="calendar"></i>
+                        <span data-key="t-periode-perkuliahan">Periode Perkuliahan</span>
+                    </a>
+                </li>
 
                 <li>
                     <a href="{{ route('biodata-mahasiswa.index') }}">
@@ -56,6 +62,13 @@
                     <a href="{{ route('mahasiswa.index') }}">
                         <i data-feather="list"></i>
                         <span data-key="t-mahasiswa-daftar">Daftar Mahasiswa</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{{ route('mata-kuliah.index') }}">
+                        <i data-feather="book"></i>
+                        <span data-key="t-mata-kuliah">Mata Kuliah</span>
                     </a>
                 </li>
 

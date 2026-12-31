@@ -55,6 +55,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/tahun-ajaran/sync', [\App\Http\Controllers\TahunAjaranController::class, 'sync'])->name('tahun-ajaran.sync');
     Route::post('/admin/tahun-ajaran/sync-active', [\App\Http\Controllers\TahunAjaranController::class, 'syncActiveStatus'])->name('tahun-ajaran.sync-active');
 
+    Route::get('/admin/periode-perkuliahan', [\App\Http\Controllers\PeriodePerkuliahanController::class, 'index'])->name('periode-perkuliahan.index');
+    Route::post('/admin/periode-perkuliahan/sync', [\App\Http\Controllers\PeriodePerkuliahanController::class, 'sync'])->name('periode-perkuliahan.sync');
+
+    Route::get('/admin/mata-kuliah', [\App\Http\Controllers\MataKuliahController::class, 'index'])->name('mata-kuliah.index');
+    Route::post('/admin/mata-kuliah/sync', [\App\Http\Controllers\MataKuliahController::class, 'sync'])->name('mata-kuliah.sync');
+
     Route::get('/admin/semester', [\App\Http\Controllers\SemesterController::class, 'index'])->name('semester.index');
     Route::post('/admin/semester/sync', [\App\Http\Controllers\SemesterController::class, 'sync'])->name('semester.sync');
     Route::post('/admin/semester/sync-active', [\App\Http\Controllers\SemesterController::class, 'syncActiveStatus'])->name('semester.sync-active');

@@ -89,6 +89,13 @@ class ReferenceController extends Controller
         $config = $maps[$table];
 
         try {
+            // Skala yang dihapus di Feeder harus ikut hilang, sama seperti lewat API.
+            if ($table === 'skala_nilais') {
+                $count = app(\App\Services\SkalaNilaiService::class)->segarkan();
+
+                return response()->json(['success' => true, 'message' => "Successfully synced $count records", 'count' => $count]);
+            }
+
             $response = $this->feeder->proxy($config['act']);
 
             if (isset($response['error_code']) && $response['error_code'] != 0) {

@@ -389,7 +389,12 @@ class BiodataMahasiswaController extends Controller
                         $updateMhs['nama_periode_masuk'] = $item['nama_periode_masuk'];
                     }
                     if (!empty($updateMhs)) {
-                        Mahasiswa::where('id_mahasiswa', $item['id_mahasiswa'])->update($updateMhs);
+                        // Hanya registrasi yang sesuai, dan updated_at hanya bergeser jika isinya memang berubah.
+                        $idRegistrasi = $item['id_registrasi_mahasiswa'] ?? null;
+                        Mahasiswa::where('id_mahasiswa', $item['id_mahasiswa'])
+                            ->when($idRegistrasi, fn ($q) => $q->where(fn ($q) => $q
+                                ->where('id_registrasi_mahasiswa', $idRegistrasi)->orWhereNull('id_registrasi_mahasiswa')))
+                            ->get()->each(fn (Mahasiswa $mhs) => $mhs->fill($updateMhs)->save());
                     }
 
                     $totalSaved++;

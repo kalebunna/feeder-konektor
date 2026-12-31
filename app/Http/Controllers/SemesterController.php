@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Semester;
 use App\Models\TahunAjaran;
 use App\Services\FeederService;
+use App\Support\TanggalFeeder;
 use Yajra\DataTables\Facades\DataTables;
 use Carbon\Carbon;
 
@@ -74,8 +75,8 @@ class SemesterController extends Controller
                                 'nama_semester' => $item['nama_semester'],
                                 'semester' => $item['semester'],
                                 'a_periode_aktif' => $item['a_periode_aktif'],
-                                'tanggal_mulai' => !empty($item['tanggal_mulai']) ? Carbon::parse($item['tanggal_mulai'])->format('Y-m-d') : null,
-                                'tanggal_selesai' => !empty($item['tanggal_selesai']) ? Carbon::parse($item['tanggal_selesai'])->format('Y-m-d') : null,
+                                'tanggal_mulai' => TanggalFeeder::ubah($item['tanggal_mulai']),
+                                'tanggal_selesai' => TanggalFeeder::ubah($item['tanggal_selesai']),
                             ]
                         );
                         $count++;
@@ -128,8 +129,8 @@ class SemesterController extends Controller
                         'nama_semester' => $feederActive['nama_semester'],
                         'semester' => $feederActive['semester'],
                         'a_periode_aktif' => '1',
-                        'tanggal_mulai' => !empty($feederActive['tanggal_mulai']) ? Carbon::parse($feederActive['tanggal_mulai'])->format('Y-m-d') : null,
-                        'tanggal_selesai' => !empty($feederActive['tanggal_selesai']) ? Carbon::parse($feederActive['tanggal_selesai'])->format('Y-m-d') : null,
+                        'tanggal_mulai' => TanggalFeeder::ubah($feederActive['tanggal_mulai']),
+                        'tanggal_selesai' => TanggalFeeder::ubah($feederActive['tanggal_selesai']),
                     ]
                 );
 

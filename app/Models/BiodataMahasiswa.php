@@ -76,6 +76,12 @@ class BiodataMahasiswa extends Model
         'status_sync',
     ];
 
+    /** Satu orang bisa punya lebih dari satu registrasi. */
+    public function registrasi()
+    {
+        return $this->hasMany(Mahasiswa::class, 'id_mahasiswa', 'id_mahasiswa');
+    }
+
     public function mahasiswa()
     {
         return $this->hasOne(Mahasiswa::class, 'id_mahasiswa', 'id_mahasiswa');
